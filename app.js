@@ -44,6 +44,14 @@
       exporting: 'Backup wird erstellt …', exp_ok: 'Backup erstellt', imp_t: 'Backup importieren?', imp_d: 'Alle aktuellen Daten und Fotos werden ersetzt.', imp_ok: 'Backup importiert', imp_err: 'Ungültige Backup-Datei',
       storage: 'Speicher auf diesem Gerät: {u}', privacy: '100 % privat: Alle Daten und Fotos bleiben nur auf diesem Gerät. Nichts wird an einen Server gesendet.',
       reset: 'Alle Daten löschen', reset_t: 'Wirklich alles löschen?', reset_d: 'Alle Belege, Fotos und Kategorien auf diesem Gerät werden gelöscht.', reset_ok: 'Alles gelöscht',
+      add_money: '+ Geld', add_money_long: '+ Geld hinzufügen', income_title: 'Geld hinzufügen', income_note: 'Beschreibung / Quelle', income_ph: 'z. B. Trinkgeld',
+      src_tip: 'Trinkgeld', src_salary: 'Gehalt', src_refund: 'Erstattung', src_gift: 'Geschenk', income_saved: '+{a} hinzugefügt', income: 'Einnahme', incomes: 'Einnahmen',
+      on_account: 'auf dem Konto', budget_left: 'Budget übrig', inc_month: '+{a} Einnahmen diesen Monat', live_note: 'Live-Kontostand',
+      no_balance: 'Kontostand festlegen', no_balance_s: 'Tippe hier, um deinen aktuellen Kontostand einzutragen',
+      h_balance: 'Kontostand', cur_balance: 'Aktueller Kontostand', live_balance: 'Live-Kontostand',
+      bal_since: 'Gespeichert am {d} · seitdem +{i} / −{e}', bal_none: 'Noch kein Kontostand gespeichert', bal_saved: 'Kontostand gespeichert', bal_empty: 'Bitte einen Kontostand eingeben',
+      bal_hint: 'Ab dem Speichern zählt jede neue Einnahme und jeder neue Beleg automatisch mit. Ältere Einträge verändern den Stand nicht.',
+      del_inc_t: 'Einnahme löschen?', del_inc_d: 'Der Eintrag wird entfernt und der Kontostand angepasst.', warn200: '! 200 €+', prev_m: 'Vorheriger Monat', next_m: 'Nächster Monat',
       cancel: 'Abbrechen', delete: 'Löschen', close: 'Schließen', back: 'Zurück', ok: 'OK', share_img: 'Speichern / Teilen', today: 'Heute', deleted_cat: 'gelöschte Kategorie'
     },
     tr: {
@@ -76,6 +84,14 @@
       exporting: 'Yedek oluşturuluyor …', exp_ok: 'Yedek oluşturuldu', imp_t: 'Yedek içe aktarılsın mı?', imp_d: 'Mevcut tüm veriler ve fotoğraflar değiştirilecek.', imp_ok: 'Yedek içe aktarıldı', imp_err: 'Geçersiz yedek dosyası',
       storage: 'Bu cihazdaki depolama: {u}', privacy: '%100 gizli: Tüm veriler ve fotoğraflar sadece bu cihazda kalır. Hiçbir sunucuya gönderilmez.',
       reset: 'Tüm verileri sil', reset_t: 'Gerçekten her şey silinsin mi?', reset_d: 'Bu cihazdaki tüm fişler, fotoğraflar ve kategoriler silinecek.', reset_ok: 'Her şey silindi',
+      add_money: '+ Para', add_money_long: '+ Para Ekle', income_title: 'Para ekle', income_note: 'Açıklama / Kaynak', income_ph: 'ör. Bahşiş',
+      src_tip: 'Bahşiş', src_salary: 'Maaş', src_refund: 'İade', src_gift: 'Hediye', income_saved: '+{a} eklendi', income: 'Gelir', incomes: 'Gelirler',
+      on_account: 'hesapta mevcut', budget_left: 'aylık limitten kalan', inc_month: 'bu ay +{a} gelir', live_note: 'Canlı bakiye',
+      no_balance: 'Hesap bakiyesini belirle', no_balance_s: 'Güncel bakiyeni girmek için dokun',
+      h_balance: 'Hesap bakiyesi', cur_balance: 'Güncel hesap bakiyesi', live_balance: 'Canlı bakiye',
+      bal_since: '{d} tarihinde kaydedildi · o zamandan beri +{i} / −{e}', bal_none: 'Henüz bakiye kaydedilmedi', bal_saved: 'Bakiye kaydedildi', bal_empty: 'Lütfen bir bakiye gir',
+      bal_hint: 'Kaydettiğin andan itibaren her yeni gelir ve fiş otomatik olarak hesaba katılır. Eski kayıtlar bakiyeyi değiştirmez.',
+      del_inc_t: 'Gelir silinsin mi?', del_inc_d: 'Kayıt silinecek ve bakiye güncellenecek.', warn200: '! 200 €+', prev_m: 'Önceki ay', next_m: 'Sonraki ay',
       cancel: 'Vazgeç', delete: 'Sil', close: 'Kapat', back: 'Geri', ok: 'Tamam', share_img: 'Kaydet / Paylaş', today: 'Bugün', deleted_cat: 'silinmiş kategori'
     }
   };
@@ -92,12 +108,14 @@
       { id: 'c4', key: 'online', name: '', color: '#D9C7F0', icon: 'package' }
     ],
     exps: [],
+    incomes: [],
+    balance: { anchor: null, ts: 0 },
     opt: { gallery: false, withPhotos: true }
   });
   let S;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
-    S = raw ? Object.assign(defaults(), raw, { budget: Object.assign(defaults().budget, raw.budget), opt: Object.assign(defaults().opt, raw.opt) }) : defaults();
+    S = raw ? Object.assign(defaults(), raw, { budget: Object.assign(defaults().budget, raw.budget), opt: Object.assign(defaults().opt, raw.opt), balance: Object.assign(defaults().balance, raw.balance), incomes: Array.isArray(raw.incomes) ? raw.incomes : [] }) : defaults();
   } catch (e) { S = defaults(); }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('Speicher voll'); } };
 
@@ -162,7 +180,16 @@
       const s = byDay[`${mk}-${pad(d)}`] || 0;
       if (s <= 0) none++; else if (s <= 100) low++; else high++;
     }
-    return { list, byDay, byCat, spent, free, left: free - spent, count: list.length, elapsed, none, low, high, dim };
+    const incList = S.incomes.filter(i => i.date.startsWith(mk));
+    const incSum = incList.reduce((a, i) => a + i.amount, 0);
+    return { list, byDay, byCat, spent, free, left: free - spent, count: list.length, elapsed, none, low, high, dim, incList, incSum };
+  }
+  function liveBalance() {
+    const b = S.balance;
+    if (b.anchor == null) return null;
+    const inc = S.incomes.filter(i => i.created > b.ts).reduce((a, i) => a + i.amount, 0);
+    const out = S.exps.filter(e => e.created > b.ts).reduce((a, e) => a + e.amount, 0);
+    return { bal: b.anchor + inc - out, inc, out };
   }
   const dayClass = (dateStr, sum) => dateStr > todayISO() ? 'fut' : sum <= 0 ? 'none' : sum <= 100 ? 'low' : 'high';
 
@@ -342,20 +369,25 @@
     const items = cats.map((c, i) => {
       const sum = md.byCat[c.id] ? md.byCat[c.id].sum : 0;
       return `<button type="button" class="cat-item" data-cat="${c.id}" style="--i:${i};--c:${c.color}" aria-label="${esc(catLabel(c))}">
-        <span class="bub">${svgIcon(c.icon)}</span>${sum > 0 ? `<span class="sum">${Ek(sum)}</span>` : ''}<span class="nm">${esc(catLabel(c))}</span></button>`;
+        <span class="bub">${svgIcon(c.icon)}</span>${sum > 0 ? `<span class="sum ${sum > 200 ? 'warn' : ''}">${sum > 200 ? '! ' : ''}${Ek(sum)}</span>` : ''}<span class="nm">${esc(catLabel(c))}</span></button>`;
     }).join('');
     const neg = md.left < 0;
     const noBudget = md.free <= 0 && !(+S.budget.net);
+    const lb = liveBalance();
+    const slide0 = lb == null
+      ? `<div class="slide" data-s="0"><div class="lab">${t('no_balance')}</div><div class="sub">${t('no_balance_s')}</div></div>`
+      : `<div class="slide ${lb.bal < 0 ? 'neg' : ''}" data-s="0"><div class="amt">${E(lb.bal)}</div><div class="lab">${t('on_account')}</div><div class="sub">${md.incSum > 0 ? t('inc_month', { a: E(md.incSum) }) : t('live_note')}</div></div>`;
     const slide1 = noBudget
-      ? `<div class="slide" data-s="0"><div class="lab">${t('no_budget')}</div><div class="sub">${t('no_budget_s')}</div></div>`
-      : `<div class="slide ${neg ? 'neg' : ''}" data-s="0"><div class="amt">${E(md.left)}</div><div class="lab">${neg ? t('over') : t('left')}</div><div class="sub">${t('of', { x: E(md.free) })}</div></div>`;
-    const slide2 = `<div class="slide" data-s="1"><div class="amt">${E(md.spent)}</div><div class="lab">${t('spent')}</div><div class="sub">${md.count === 1 ? t('receipt_1') : t('receipts_n', { n: md.count })}</div></div>`;
+      ? `<div class="slide" data-s="1"><div class="lab">${t('no_budget')}</div><div class="sub">${t('no_budget_s')}</div></div>`
+      : `<div class="slide ${neg ? 'neg' : ''}" data-s="1"><div class="amt">${E(md.left)}</div><div class="lab">${neg ? t('over') : t('budget_left')}</div><div class="sub">${t('of', { x: E(md.free) })}</div></div>`;
+    const slide2 = `<div class="slide" data-s="2"><div class="amt">${E(md.spent)}</div><div class="lab">${t('spent')}</div><div class="sub">${md.count === 1 ? t('receipt_1') : t('receipts_n', { n: md.count })}</div></div>`;
     const ratio = md.free > 0 ? clamp(md.spent / md.free, 0, 1) : 0;
     return `<div class="home">
       <div class="wheel-area" id="wheelArea">
         <div class="w-tools">
           <button type="button" class="pill" data-act="newCat">${t('add_cat')}</button>
-          <button type="button" class="ib solid" data-act="manage" aria-label="${t('manage')}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button>
+          <span class="row" style="gap:6px"><button type="button" class="pill green" data-act="addMoney">${t('add_money')}</button>
+          <button type="button" class="ib solid" data-act="manage" aria-label="${t('manage')}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg></button></span>
         </div>
         <div class="wheel anim" id="wheel">
           <svg class="orbit" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="#F6B88F" stroke-opacity=".35" stroke-width=".5" stroke-dasharray="1.2 2.2"/></svg>
@@ -363,8 +395,8 @@
           ${cats.length ? '' : `<div class="empty-wheel" style="inset:auto 0 0 0">${t('wheel_empty')}</div>`}
           <div class="center" id="center">
             <svg class="prog" viewBox="0 0 100 100"><circle class="bgc" cx="50" cy="50" r="46.5"/><circle class="fg ${md.left < 0 ? 'over' : ''}" cx="50" cy="50" r="46.5" pathLength="100" stroke-dasharray="0 100" data-ratio="${(ratio * 100).toFixed(1)}"/></svg>
-            <div class="slides">${slide1}${slide2}</div>
-            <div class="c-dots"><i></i><i></i></div>
+            <div class="slides">${slide0}${slide1}${slide2}</div>
+            <div class="c-dots"><i></i><i></i><i></i></div>
           </div>
           <div class="sleepy" id="sleepy">${SLEEPY}</div>
         </div>
@@ -406,6 +438,18 @@
       el.style.setProperty('--x', x.toFixed(1) + 'px');
       el.style.setProperty('--y', y.toFixed(1) + 'px');
       const nm = $('.nm', el); if (nm) nm.style.display = labels ? '' : 'none';
+      const sm = $('.sum', el);
+      if (sm) {
+        const cx = Math.cos(a), sy = Math.sin(a);
+        const side = Math.abs(cx) < 0.25 ? 1 : Math.sign(cx);
+        let bx = s / 2 + side * s * 0.6;
+        const by = s / 2 + sy * s * 0.36 - (sy > 0.3 && labels ? s * 0.12 : 0);
+        // innerhalb des Rads halten (Badges am linken/rechten Rand nicht abschneiden)
+        const half = (sm.offsetWidth || 36) / 2 + 2;
+        bx = clamp(x + bx, half, ws - half) - x;
+        sm.style.left = bx + 'px';
+        sm.style.top = by + 'px';
+      }
     });
     const cd = Math.max(100, 2 * (R - s / 2) - (labels ? 30 : 16));
     const center = $('#center'); center.style.setProperty('--cd', cd + 'px');
@@ -440,7 +484,7 @@
     slideTimer = setInterval(() => {
       if (tab !== 'wheel' || !$('#center')) return clearInterval(slideTimer);
       if (Date.now() - lastManual < 7000 || $('#sheetHost').children.length) return;
-      setSlide(slideIdx ? 0 : 1);
+      setSlide((slideIdx + 1) % 3);
     }, 4000);
   }
   function mountWheel(anim) {
@@ -460,8 +504,8 @@
     center.addEventListener('pointerup', e => {
       if (sx == null) return;
       const dx = e.clientX - sx; sx = null; lastManual = Date.now();
-      if (!(+S.budget.net) && slideIdx === 0 && Math.abs(dx) < 10) { go('budget'); return; }
-      if (dx < -25) setSlide(1); else if (dx > 25) setSlide(0); else setSlide(slideIdx ? 0 : 1);
+      if (Math.abs(dx) < 10 && ((slideIdx === 0 && S.balance.anchor == null) || (slideIdx === 1 && !(+S.budget.net)))) { go('budget'); return; }
+      if (dx < -25) setSlide(Math.min(2, slideIdx + 1)); else if (dx > 25) setSlide(Math.max(0, slideIdx - 1)); else setSlide((slideIdx + 1) % 3);
     });
     // Kategorien: Tippen = Eingabe, Halten = Bearbeiten
     let lp = null, lpFired = false, start = null;
@@ -492,16 +536,21 @@
     const sub = [c.name, showDate ? new Date(e.date + 'T12:00').toLocaleDateString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
     return `<button type="button" class="exp" data-exp="${e.id}">${th}<span class="tx"><b>${esc(e.store || t('no_store'))}</b><span>${esc(sub)}</span></span><span class="am">${E(e.amount)}</span></button>`;
   }
+  function incRow(i, showDate) {
+    const sub = [t('income'), showDate ? new Date(i.date + 'T12:00').toLocaleDateString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''].filter(Boolean).join(' · ');
+    return `<button type="button" class="exp inc" data-inc="${i.id}"><span class="th inc-th">+</span><span class="tx"><b>${esc(i.note || t('income'))}</b><span>${esc(sub)}</span></span><span class="am pos">+${E(i.amount)}</span></button>`;
+  }
   function viewReceipts() {
     const md = monthData();
     const chipCats = S.cats.map(c => ({ id: c.id, name: catLabel(c), color: c.color }));
     md.list.forEach(e => { if (!S.cats.find(c => c.id === e.catId) && !chipCats.find(x => x.id === e.catId)) chipCats.push({ id: e.catId, name: e.catName, color: e.catColor }); });
-    if (filt.cat !== 'all' && !chipCats.find(c => c.id === filt.cat)) filt.cat = 'all';
+    if (filt.cat !== 'all' && filt.cat !== 'inc' && !chipCats.find(c => c.id === filt.cat)) filt.cat = 'all';
     return `<div class="page">
       <div class="card" style="padding:12px">
-        <div class="row between"><h2 style="margin:0">${t('tab_receipts')} <small>${monthName(month)}</small></h2><b>${E(md.spent)}</b></div>
+        <div class="row between"><h2 style="margin:0">${t('tab_receipts')} <small>${monthName(month)}</small></h2><span style="text-align:right"><b>${E(md.spent)}</b>${md.incSum > 0 ? `<br><b class="pos" style="font-size:13px">+${E(md.incSum)}</b>` : ''}</span></div>
         <div class="chips mt">
           <button type="button" class="chip ${filt.cat === 'all' ? 'on' : ''}" data-fcat="all">${t('all')}</button>
+          <button type="button" class="chip ${filt.cat === 'inc' ? 'on' : ''}" data-fcat="inc"><i style="background:#7BC47F"></i>${t('incomes')}</button>
           ${chipCats.map(c => `<button type="button" class="chip ${filt.cat === c.id ? 'on' : ''}" data-fcat="${esc(c.id)}"><i style="background:${c.color}"></i>${esc(c.name)}</button>`).join('')}
         </div>
         <input class="inp" id="fq" placeholder="${esc(t('filter_ph'))}" value="${esc(filt.q)}" autocomplete="off" style="margin-top:4px">
@@ -512,19 +561,21 @@
   function renderReceiptList() {
     const box = $('#rlist'); if (!box) return;
     const md = monthData();
-    if (!md.list.length) { box.innerHTML = `<div class="empty">${SLEEPY}${t('list_empty')}</div>`; return; }
+    if (!md.list.length && !md.incList.length) { box.innerHTML = `<div class="empty">${SLEEPY}${t('list_empty')}</div>`; return; }
     const q = filt.q.trim().toLowerCase();
-    const list = md.list.filter(e => (filt.cat === 'all' || e.catId === filt.cat) && (!q || (e.store || '').toLowerCase().includes(q)))
-      .sort((a, b) => b.date.localeCompare(a.date) || b.created - a.created);
-    if (!list.length) { box.innerHTML = `<div class="empty">${SLEEPY}${t('list_none')}</div>`; return; }
+    const list = filt.cat === 'inc' ? [] : md.list.filter(e => (filt.cat === 'all' || e.catId === filt.cat) && (!q || (e.store || '').toLowerCase().includes(q)));
+    const incs = (filt.cat === 'all' || filt.cat === 'inc') ? md.incList.filter(i => !q || (i.note || '').toLowerCase().includes(q)) : [];
+    const rows = list.map(e => ({ k: 'e', d: e.date, c: e.created, r: e })).concat(incs.map(i => ({ k: 'i', d: i.date, c: i.created, r: i })))
+      .sort((a, b) => b.d.localeCompare(a.d) || b.c - a.c);
+    if (!rows.length) { box.innerHTML = `<div class="empty">${SLEEPY}${t('list_none')}</div>`; return; }
     const groups = {};
-    list.forEach(e => (groups[e.date] = groups[e.date] || []).push(e));
-    const ftotal = list.reduce((s, e) => s + e.amount, 0);
+    rows.forEach(x => (groups[x.d] = groups[x.d] || []).push(x));
+    const ftotal = filt.cat === 'inc' ? incs.reduce((s, i) => s + i.amount, 0) : list.reduce((s, e) => s + e.amount, 0);
     box.innerHTML = (filt.cat !== 'all' || q ? `<p class="small center-t">${t('filtered', { a: E(ftotal) })}</p>` : '') +
       Object.keys(groups).map(d => {
-        const sum = groups[d].reduce((s, e) => s + e.amount, 0);
+        const sum = groups[d].filter(x => x.k === 'e').reduce((s, x) => s + x.r.amount, 0);
         const lbl = new Date(d + 'T12:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
-        return `<div class="dgroup"><h3><span>${d === todayISO() ? t('today') + ' · ' : ''}${lbl}</span><span>${E(sum)}</span></h3>${groups[d].map(e => expRow(e)).join('')}</div>`;
+        return `<div class="dgroup"><h3><span>${d === todayISO() ? t('today') + ' · ' : ''}${lbl}</span><span>${sum > 0 ? E(sum) : ''}</span></h3>${groups[d].map(x => x.k === 'e' ? expRow(x.r) : incRow(x.r)).join('')}</div>`;
       }).join('');
     hydrate(box);
   }
@@ -555,7 +606,18 @@
     const parts = Object.entries(md.byCat).map(([id, v]) => { const c = expCat(v.e); return { id, v: v.sum, n: v.n, color: c.color, name: c.name, icon: c.icon }; }).sort((a, b) => b.v - a.v);
     const avg = md.elapsed ? md.spent / md.elapsed : 0;
     const used = md.free > 0 ? md.spent / md.free * 100 : 0;
+    const lb = liveBalance();
+    const fmtD = ts => new Date(ts).toLocaleString(loc(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     return `<div class="page">
+      <div class="card" data-card="balance">
+        <h2>${t('h_balance')}</h2>
+        <div class="formula green"><span>${t('live_balance')}</span><b class="${lb && lb.bal < 0 ? 'neg-t' : ''}">${lb ? E(lb.bal) : '—'}</b>
+          <span>${lb ? t('bal_since', { d: fmtD(S.balance.ts), i: E(lb.inc), e: E(lb.out) }) : t('bal_none')}</span></div>
+        <div class="field mt"><label>${t('cur_balance')}</label><div class="euro"><input class="inp" id="anchorIn" inputmode="decimal" autocomplete="off" placeholder="${lb ? esc(inVal(Math.round(lb.bal * 100) / 100)) : '4.000,00'}"></div></div>
+        <button type="button" class="btn full" data-act="saveAnchor">${t('save')}</button>
+        <button type="button" class="btn line full mt green-line" data-act="addMoney">${t('add_money_long')}</button>
+        <p class="small mt">${t('bal_hint')}</p>
+      </div>
       <div class="card" data-card="budget">
         <h2>${t('h_budget')}</h2>
         <div class="field"><label>${t('net')}</label><div class="euro"><input class="inp" inputmode="decimal" data-b="net" value="${esc(inVal(S.budget.net))}" placeholder="0"></div></div>
@@ -564,8 +626,10 @@
         <div class="formula"><span>${t('free_limit')}</span><b id="freeOut">${E(freeBudget())}</b><span>${t('formula')}</span></div>
         ${zw ? `<button type="button" class="btn line full mt" data-act="fromZw">${t('from_zw')}</button>` : ''}
       </div>
-      <div class="card">
-        <h2>${t('h_analysis', { m: monthName(month) })}</h2>
+      <div class="card" id="anaCard">
+        <div class="ana-head"><button type="button" class="ib solid" data-act="mPrev" aria-label="${t('prev_m')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <h2>${t('h_analysis', { m: monthName(month) })}</h2>
+          <button type="button" class="ib solid" data-act="mNext" aria-label="${t('next_m')}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
         <div class="kpis">
           <div class="kpi"><div class="l">${t('total')}</div><div class="v">${E(md.spent)}</div></div>
           <div class="kpi"><div class="l">${t('avg')}</div><div class="v">${E(avg)}</div></div>
@@ -575,9 +639,10 @@
           <div class="kpi green"><div class="l">${t('days_low')}</div><div class="v">${md.low}</div></div>
           <div class="kpi coral"><div class="l">${t('days_high')}</div><div class="v">${md.high}</div></div>
           <div class="kpi"><div class="l">${t('h_budget')}</div><div class="v" style="font-size:14px;line-height:1.3">${md.free > 0 ? t('budget_used', { p: Math.round(used) }) : '—'}</div></div>
+          <div class="kpi wide green"><div class="l">${t('incomes')}</div><div class="v pos">+${E(md.incSum)}</div></div>
         </div>
         <h2 class="mt" style="font-size:15px">${t('by_cat')}</h2>
-        ${parts.length ? `<div class="ana">${donutSVG(parts, md.spent)}<div class="leg-list">${parts.map(p => `<div class="li"><span class="ic" style="background:${p.color}">${svgIcon(p.icon)}</span><span>${esc(p.name)}<span class="pc">${Math.round(p.v / md.spent * 100)} % · ${p.n === 1 ? t('receipt_1') : t('receipts_n', { n: p.n })}</span></span><b>${E(p.v)}</b></div>`).join('')}</div></div>`
+        ${parts.length ? `<div class="ana">${donutSVG(parts, md.spent)}<div class="leg-list">${parts.map(p => `<div class="li ${p.v > 200 ? 'warn' : ''}"><span class="ic" style="background:${p.color}">${svgIcon(p.icon)}</span><span>${esc(p.name)}${p.v > 200 ? ` <span class="w200">${t('warn200')}</span>` : ''}<span class="pc">${Math.round(p.v / md.spent * 100)} % · ${p.n === 1 ? t('receipt_1') : t('receipts_n', { n: p.n })}</span></span><b>${E(p.v)}</b></div>`).join('')}</div></div>`
           : `<div class="empty">${SLEEPY}${t('ana_empty')}</div>`}
       </div>
       <div class="card">
@@ -621,6 +686,13 @@
   function go(next) {
     if (next === tab) return;
     tab = next; catHop(); renderView(true); $('#view').scrollTop = 0;
+  }
+  function anaMonth(d) {
+    const v = $('#view'), card = $('#anaCard');
+    const off = card ? card.getBoundingClientRect().top - v.getBoundingClientRect().top : 0;
+    shiftMonth(d); renderView(false);
+    const nc = $('#anaCard');
+    if (nc) v.scrollTop += nc.getBoundingClientRect().top - v.getBoundingClientRect().top - off;
   }
   function setLang(l) { S.lang = l; save(); closeSheetAll(); renderView(false); }
 
@@ -697,15 +769,57 @@
     const ex = S.exps.find(e => e.id === entry.editId);
     return ex ? expCat(ex) : { name: '', color: '#E0D6CE', icon: 'sparkle' };
   }
-  function entrySheet() {
-    const c = entryCat();
+  function keysHTML() {
     const keys = ['7', '8', '9', '÷', '4', '5', '6', '×', '1', '2', '3', '−', ',', '0', 'del', '+', 'C', '='];
     const label = k => k === 'del' ? '⌫' : k;
+    return `<div class="display" id="disp"><div class="ex" id="dEx"></div><div class="res" id="dRes"></div></div>
+      <div class="keys">${keys.map(k => `<button type="button" data-k="${k}" class="${OPS.includes(k) ? 'op' : k === '=' ? 'eq' : k === 'C' ? 'cl' : ''}" ${k === '=' ? 'style="grid-column:span 3"' : ''}>${label(k)}</button>`).join('')}</div>`;
+  }
+  function openMoney(date) {
+    entry = { type: 'inc', expr: '', date: date || defaultDate(), store: '' };
+    catHop();
+    openSheet(moneySheet);
+  }
+  function moneySheet() {
+    return {
+      title: `<span class="cat-head" style="justify-content:center"><span class="bub inc-bub">+</span>${t('income_title')}</span>`,
+      body: `${keysHTML()}
+        <div class="field" style="margin:12px 0 6px"><label>${t('income_note')}</label></div>
+        <div class="chips" style="padding:0 0 8px">${['src_tip', 'src_salary', 'src_refund', 'src_gift'].map(k => `<button type="button" class="chip" data-src="${esc(t(k))}">${t(k)}</button>`).join('')}</div>
+        <div class="grid2" style="margin-top:0">
+          <div class="field"><input class="inp" id="eStore" value="${esc(entry.store)}" placeholder="${esc(t('income_ph'))}" autocomplete="off"></div>
+          <div class="field"><input class="inp" type="date" id="eDate" value="${entry.date}" aria-label="${t('date')}"></div>
+        </div>
+        <button type="button" class="btn full mt green-btn" data-act="saveMoney">${t('save')}</button>`,
+      mount: () => updDisplay()
+    };
+  }
+  function saveMoney() {
+    const amt = evalExpr(entry.expr);
+    if (!(amt > 0)) { const d = $('#disp'); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); toast(t('amount_zero')); return; }
+    const rec = { id: uid(), amount: amt, note: $('#eStore').value.trim(), date: $('#eDate').value || defaultDate(), created: Date.now() };
+    S.incomes.push(rec); save();
+    if (!rec.date.startsWith(month)) month = rec.date.slice(0, 7);
+    closeSheetAll(); entry = null;
+    refreshAfterChange(); catPop(); toast(t('income_saved', { a: E(amt) }));
+  }
+  function openIncDetail(id) {
+    openSheet(() => {
+      const i = S.incomes.find(x => x.id === id);
+      if (!i) return { title: '', body: '' };
+      return {
+        title: `<span class="cat-head" style="justify-content:center"><span class="bub inc-bub">+</span>${t('income')}</span>`,
+        body: `<div class="det-amt pos">+${E(i.amount)}</div>
+          <div class="det-meta">${esc(i.note || t('income'))} · ${new Date(i.date + 'T12:00').toLocaleDateString(loc(), { weekday: 'short', day: '2-digit', month: 'long', year: 'numeric' })}</div>
+          <button type="button" class="btn danger full mt" data-act="delInc" data-id="${i.id}">${t('delete')}</button>`
+      };
+    });
+  }
+  function entrySheet() {
+    const c = entryCat();
     return {
       title: `<span class="cat-head" style="justify-content:center"><span class="bub" style="background:${c.color}">${svgIcon(c.icon)}</span>${esc(c.name)}</span>`,
-      body: `
-        <div class="display" id="disp"><div class="ex" id="dEx"></div><div class="res" id="dRes"></div></div>
-        <div class="keys">${keys.map(k => `<button type="button" data-k="${k}" class="${OPS.includes(k) ? 'op' : k === '=' ? 'eq' : k === 'C' ? 'cl' : ''}" ${k === '=' ? 'style="grid-column:span 3"' : ''}>${label(k)}</button>`).join('')}</div>
+      body: `${keysHTML()}
         <div class="grid2">
           <div class="field"><label>${t('store')}</label><input class="inp" id="eStore" value="${esc(entry.store)}" placeholder="${esc(t('store_ph'))}" autocomplete="off" list="storeList"></div>
           <div class="field"><label>${t('date')}</label><input class="inp" type="date" id="eDate" value="${entry.date}"></div>
@@ -801,12 +915,14 @@
   function openDay(ds) {
     openSheet(() => {
       const list = S.exps.filter(e => e.date === ds).sort((a, b) => b.created - a.created);
+      const incs = S.incomes.filter(i => i.date === ds);
       const sum = list.reduce((s, e) => s + e.amount, 0);
       const title = new Date(ds + 'T12:00').toLocaleDateString(loc(), { weekday: 'long', day: 'numeric', month: 'long' });
       return {
         title: esc(title),
         body: `<p class="center-t" style="margin:0 0 10px"><span class="chip" style="display:inline-flex;background:var(--${dayClass(ds, sum) === 'none' ? 'pink' : dayClass(ds, sum) === 'low' ? 'green' : dayClass(ds, sum) === 'high' ? 'coral' : 'future'})">${t('day_total', { a: E(sum) })}</span></p>
           ${list.length ? list.map(e => expRow(e)).join('') : `<div class="empty">${SLEEPY}${t('day_empty')}</div>`}
+          ${incs.map(i => incRow(i)).join('')}
           <button type="button" class="btn line full mt" data-act="addOnDay" data-day="${ds}">${t('add_here')}</button>`
       };
     });
@@ -917,7 +1033,8 @@
           if (!q) { box.innerHTML = ''; return; }
           const res = S.exps.filter(e => (e.store || '').toLowerCase().includes(q) || expCat(e).name.toLowerCase().includes(q) || String(e.amount).replace('.', ',').includes(q))
             .sort((a, b) => b.date.localeCompare(a.date)).slice(0, 100);
-          box.innerHTML = res.length ? `<p class="small">${E(res.reduce((s, e) => s + e.amount, 0))} · ${res.length}</p>` + res.map(e => expRow(e, true)).join('') : `<div class="empty">${SLEEPY}${t('search_none')}</div>`;
+          const ires = S.incomes.filter(i => (i.note || '').toLowerCase().includes(q) || t('income').toLowerCase().includes(q)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 50);
+          box.innerHTML = res.length || ires.length ? `<p class="small">${E(res.reduce((s, e) => s + e.amount, 0))} · ${res.length}</p>` + res.map(e => expRow(e, true)).join('') + ires.map(i => incRow(i, true)).join('') : `<div class="empty">${SLEEPY}${t('search_none')}</div>`;
           hydrate(box);
         };
         inp.addEventListener('input', run);
@@ -1008,6 +1125,22 @@
     delCat: b => delCat(b.dataset.id),
     saveCat: () => saveCat(),
     saveEntry: () => saveEntry(),
+    addMoney: () => openMoney(),
+    saveMoney: () => saveMoney(),
+    delInc: async b => {
+      if (!(await confirmModal(t('del_inc_t'), t('del_inc_d'), t('delete'), true))) return;
+      S.incomes = S.incomes.filter(x => x.id !== b.dataset.id); save();
+      closeSheetAll(); refreshAfterChange(); toast(t('deleted'));
+    },
+    saveAnchor: () => {
+      const inp = $('#anchorIn'), raw = (inp.value || '').trim();
+      if (!raw) { toast(t('bal_empty')); inp.focus(); return; }
+      const v = parseNum(raw.replace('−', '-'));
+      S.balance = { anchor: Math.round(v * 100) / 100, ts: Date.now() }; save();
+      renderView(false); toast(t('bal_saved')); catPop();
+    },
+    mPrev: () => anaMonth(-1),
+    mNext: () => anaMonth(1),
     camera: () => $('#fileCam').click(),
     gallery: () => $('#fileGal').click(),
     removePhoto: () => { entry.photo = null; entry.removePhoto = true; renderPhotoBox(); },
@@ -1046,6 +1179,10 @@
     if (sw && ced) { ced.color = sw.dataset.color; $$('.sw').forEach(x => x.classList.toggle('on', x === sw)); $('#cPrev').style.background = ced.color; return; }
     const ic = e.target.closest('[data-icon]');
     if (ic && ced) { ced.icon = ic.dataset.icon; $$('[data-icon]').forEach(x => x.classList.toggle('on', x === ic)); $('#cPrev').innerHTML = svgIcon(ced.icon); return; }
+    const src = e.target.closest('[data-src]');
+    if (src && entry) { const i = $('#eStore'); if (i) i.value = src.dataset.src; $$('[data-src]').forEach(x => x.classList.toggle('on', x === src)); return; }
+    const inc = e.target.closest('[data-inc]');
+    if (inc) { openIncDetail(inc.dataset.inc); return; }
     const ex = e.target.closest('[data-exp]');
     if (ex) {
       const img = e.target.closest('.th img');

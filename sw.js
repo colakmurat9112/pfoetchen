@@ -1,5 +1,5 @@
 /* Pfötchen Service Worker – App offline, Daten & Fotos bleiben auf dem Gerät */
-const CACHE = 'pfoetchen-v1.0.0';
+const CACHE = 'pfoetchen-v1.1.0';
 const ASSETS = [
   './', './index.html', './style.css', './app.js', './icons.js', './manifest.json',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
